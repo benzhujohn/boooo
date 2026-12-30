@@ -72,12 +72,14 @@
 <main id="top">
 
   <!-- ============ 首屏 ============ -->
-  <section class="band band--ink hero" data-nav="dark">
+  <section class="band band--ink hero hero--glass" data-nav="dark">
     <div class="hero__bg" aria-hidden="true">
       <video class="hero__video" autoplay muted loop playsinline preload="metadata"
              poster="assets/video/hero-poster.jpg" tabindex="-1">
         <source src="assets/video/hero-loop.mp4" type="video/mp4">
       </video>
+      <iframe class="hero__glass" src="pages/case/obscura-glass/?embed=1&amp;scene=2"
+              title="OBSCURA 光学毛玻璃实时交互背景" loading="eager" tabindex="-1"></iframe>
       <div class="hero__shade"></div>
       <div class="hero__grid-lines"><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="hero__glow"></div>
@@ -100,6 +102,7 @@
         <p class="t-lead" style="color:rgba(242,241,237,.72)">
           我是<strong style="color:#F2F1ED">benzhujohn</strong>。做网站、做平面、用 AI 提效、用 Blender 建模。
           也折腾 NAS 和机箱——喜欢把混乱的东西，整理成有秩序的系统。
+          <a class="hero__glass-cta" href="pages/case/obscura-glass/">OBSCURA 交互玻璃大屏 · 进入案例 ↗</a>
         </p>
         <ul class="hero__roles">
           <li class="chip">网站建站</li>
@@ -254,6 +257,34 @@
           <a class="link-arrow mt-s" href="pages/web.html">查看作品集 <span aria-hidden="true">→</span></a>
         </div>
       </div>
+
+      <article class="case obscura-case" style="padding-top:clamp(24px,3.5vw,48px);padding-bottom:clamp(28px,4vw,56px)">
+        <div class="case__grid">
+          <div class="case__info reveal">
+            <span class="t-num">Featured Interactive Case</span>
+            <h3 class="t-h2"><span style="white-space:nowrap">OBSCURA ·</span> <span style="white-space:nowrap">雾光材质室</span></h3>
+            <p class="t-body">
+              一块面向镜头的三维磨砂画板：进场自带倾角，鼠标移出网页自动回正；
+              镜头背后的固定光源随玻璃倾转扫出高光，玻璃后气泡升腾，
+              在「月汐墨潮」里还有鲸影与鱼群若隐若现地游过。
+            </p>
+            <div class="case__specs">
+              <div><dt>类型</dt><dd>Three.js · GLSL 实时交互大屏海报</dd></div>
+              <div><dt>交互</dt><dd>指针 3D 倾板 · 离窗回正 · 点击水纹涟漪</dd></div>
+            </div>
+            <a class="link-arrow" href="pages/case/obscura-glass/">
+              进入独立案例单页 <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="case__media reveal reveal-d1">
+            <a class="tile tile--wide" style="aspect-ratio:16/10" href="pages/case/obscura-glass/">
+              <span class="tile__badge">Three.js · WebGL</span>
+              <img src="assets/img/works/obscura-glass.jpg" alt="OBSCURA 雾光材质室：月汐墨潮鲸鱼与鱼群在磨砂玻璃后游动" loading="lazy">
+              <span class="tile__cap"><span>OBSCURA 实时海报</span><span>点击体验 ↗</span></span>
+            </a>
+          </div>
+        </div>
+      </article>
 
       <div class="grid-4">
         <a class="work reveal" href="pages/web.html">
@@ -773,5 +804,54 @@
 </footer>
 
 <script src="assets/js/main.js"></script>
+<script>
+(function () {
+  var hero = document.querySelector('.hero--glass');
+  if (!hero) return;
+  var frame = hero.querySelector('.hero__glass');
+  var video = hero.querySelector('.hero__video');
+  if (!frame) return;
+
+  var live = false;
+  var heroVisible = true;
+
+  function postPaused() {
+    if (!frame.contentWindow) return;
+    var paused = !heroVisible || document.hidden;
+    try {
+      frame.contentWindow.postMessage({ type: 'obscura-set-paused', paused: paused }, location.origin);
+    } catch (e) { /* cross-origin guard */ }
+  }
+
+  function pauseVideoIfLive() {
+    if (live && video && !video.paused) video.pause();
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'obscura-glass-ready') return;
+    live = true;
+    hero.classList.add('glass-live');
+    pauseVideoIfLive();
+    postPaused();
+  });
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        heroVisible = en.isIntersecting;
+        postPaused();
+        pauseVideoIfLive();
+      });
+    }, { threshold: 0.06 });
+    io.observe(hero);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    postPaused();
+    if (document.hidden && video) video.pause();
+    else pauseVideoIfLive();
+  });
+})();
+</script>
 </body>
 </html>
